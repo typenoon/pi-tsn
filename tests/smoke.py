@@ -73,10 +73,10 @@ def exercise(pi, root):
         thread.start()
         try:
             with subprocess.Popen(command, env=env, cwd=work, start_new_session=True,
-                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE) as proc:
                 try:
-                    out, err = proc.communicate(timeout=45)
+                    out, err = proc.communicate(input=b'', timeout=45)
                 except BaseException:
                     try:
                         os.killpg(proc.pid, signal.SIGKILL)

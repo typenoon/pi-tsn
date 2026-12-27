@@ -41,6 +41,8 @@ Every published archive must match upstream version, help and HTML session expor
 
 For a local check of the built-in read and write tools, use `python3 tests/tools.py /absolute/path/to/pi`. It runs a loopback model and tests UTF-8 files in temporary directories. These checks do not cover every provider, interactive terminal, image tool or optional package.
 
+**macOS stdin:** With tsn 0.7.0, redirecting a print-mode request from `/dev/null` can fail with `EINVAL`. If your automation needs an empty stdin, use an empty pipe, e.g. `printf '' | pi -p 'Hello'`.
+
 The `--no-extensions` flag also disables built-in extensions. To retain just the built-in MCP client, use `pi --no-extensions -e builtin:mcp`. On Linux x64 this configuration passed initialization and tool discovery with a local stdio server.
 
 pi loads external extensions at runtime with jiti, which needs Node's module constructor and runtime JavaScript evaluation. In tests with pi 1.12.0 and tsn 0.7.0 on Linux x64, discovery and explicit `-e` both found the files but failed before invoking any callback. This also affected plain JS without imports beyond Node built-ins. To reproduce, run `python3 tests/extensions.py /path/to/upstream/pi /path/to/native/pi` with absolute paths. This diagnostic intentionally returns failure for unsupported extensions.

@@ -78,10 +78,12 @@ reject() {
     fi
     [ ! -e "$root/.install-lock" ]
     [ -s "$tmp/error" ]
-    rejected=$((rejected + 1))
+    echo rejected >> "$tmp/rejected"
 }
 
-rejected=0
+# Isolate each environment override in a subshell on shells where it persists.
+# Count rejections via a file so the parent sees them too.
+: > "$tmp/rejected"
 make_release 1.0.0
 make_release 2.0.0
 install_cli
@@ -93,7 +95,7 @@ for field in sha256 launcher_sha256 executable_sha256; do
 done
 install_cli v2.0.0
 [ "$(pi)" = 2.0.0-linux-x64 ]
-PI_TSN_VERSION=2.0.0 install_cli
+(PI_TSN_VERSION=2.0.0 install_cli)
 mv "$tmp/releases" "$tmp/offline"
 install_cli --rollback
 [ "$(pi)" = 1.0.0-linux-x64 ]
@@ -162,12 +164,12 @@ echo 'invalid archives and checksums preserved active release'
 reject '../1.2.3'
 reject 'v1.0.0/../x'
 reject 1.0.0 extra
-MOCK_LATEST=vfoo/1.2.3 reject
-PI_TSN_REPO=foo/../x reject
-PI_TSN_NAME=../pi reject
-PI_TSN_BIN_DIR=relative reject
-PI_TSN_BIN_DIR="$HOME/bin/../out" reject
-MOCK_OS=Darwin MOCK_ARCH=x86_64 reject
+(MOCK_LATEST=vfoo/1.2.3 reject)
+(PI_TSN_REPO=foo/../x reject)
+(PI_TSN_NAME=../pi reject)
+(PI_TSN_BIN_DIR=relative reject)
+(PI_TSN_BIN_DIR="$HOME/bin/../out" reject)
+(MOCK_OS=Darwin MOCK_ARCH=x86_64 reject)
 [ "$(pi)" = 2.0.0-linux-x64 ]
 
 rm "$link"
@@ -181,8 +183,8 @@ ln -s "$HOME/foreign" "$link"
 reject
 [ "$(readlink "$link")" = "$HOME/foreign" ]
 custom=$HOME/own/bin
-PI_TSN_BIN_DIR=$custom reject
-PI_TSN_NAME=pi-tsn PI_TSN_BIN_DIR=$custom install_cli
+(PI_TSN_BIN_DIR=$custom reject)
+(PI_TSN_NAME=pi-tsn PI_TSN_BIN_DIR=$custom install_cli)
 [ "$("$custom/pi-tsn")" = 1.0.0-linux-x64 ]
 [ "$(pi)" = third-party ]
 rm "$link"
@@ -193,9 +195,11 @@ echo "command conflict, dangling link, custom bin and alias passed"
 
 make_release 4.1.1-rc.1 darwin-arm64
 if [ -x "$tmp/tools/shasum" ]; then rm -f "$tmp/tools/sha256sum"; fi
-PI_TSN_REPO=other/name PI_TSN_NAME=pi-mac MOCK_OS=Darwin MOCK_ARCH=arm64 install_cli v4.1.1-rc.1
+(PI_TSN_REPO=other/name PI_TSN_NAME=pi-mac MOCK_OS=Darwin MOCK_ARCH=arm64 install_cli v4.1.1-rc.1)
 [ "$(pi-mac)" = 4.1.1-rc.1-darwin-arm64 ]
 make_release 4.1.1 linux-arm64
-PI_TSN_NAME=pi-arm MOCK_ARCH=aarch64 install_cli 4.1.1
+(PI_TSN_NAME=pi-arm MOCK_ARCH=aarch64 install_cli 4.1.1)
 [ "$(pi-arm)" = 4.1.1-linux-arm64 ]
+rejected=$(awk 'END {print NR}' "$tmp/rejected")
+[ "$rejected" -eq 31 ]
 echo "platform selection and repository override passed ($rejected expected failures)"

@@ -54,10 +54,10 @@ def exercise(pi, root, language, explicit):
         command.extend(['--no-extensions', '-e', str(entry)])
     command.extend(['-p', '/smokecheck ' + argument])
     with subprocess.Popen(command, env=env, cwd=work, start_new_session=True,
-                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE) as proc:
         try:
-            out, err = proc.communicate(timeout=30)
+            out, err = proc.communicate(input=b'', timeout=30)
         except BaseException:
             try:
                 os.killpg(proc.pid, signal.SIGKILL)

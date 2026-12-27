@@ -117,10 +117,10 @@ def check(pi, root, tool):
         thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
         thread.start()
         try:
-            with subprocess.Popen(cmd, cwd=project, env=env, stdin=subprocess.DEVNULL,
+            with subprocess.Popen(cmd, cwd=project, env=env, stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True) as proc:
                 try:
-                    out, err = proc.communicate(timeout=40)
+                    out, err = proc.communicate(input=b'', timeout=40)
                 except BaseException:
                     try:
                         os.killpg(proc.pid, signal.SIGKILL)
