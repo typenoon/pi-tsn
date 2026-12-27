@@ -57,6 +57,7 @@ def assets():
 
 def notices():
     licenses = ROOT / "licenses"
+    copy(Path(__file__).resolve().parents[1] / "LICENSE", licenses / "pi-tsn/LICENSE")
     for name in ("LICENSE-MIT", "LICENSE-APACHE", "THIRD_PARTY_NOTICES.md"):
         copy(TSN / name, licenses / "tsn" / name)
     graph = json.loads((STAGE / "package-lock.json").read_bytes())["packages"]

@@ -41,13 +41,15 @@ Every published archive must match upstream version, help and HTML session expor
 
 For a local check of the built-in read and write tools, use `python3 tests/tools.py /absolute/path/to/pi`. It runs a loopback model and tests UTF-8 files in temporary directories. These checks do not cover every provider, interactive terminal, image tool or optional package.
 
-pi loads extensions at runtime with jiti, which needs Node's module constructor and runtime JavaScript evaluation. In tests with pi 1.12.0 and tsn 0.7.0 on Linux x64, discovery and explicit `-e` both found the files but failed before invoking any callback. This also affected plain JS without imports beyond Node built-ins. To reproduce, run `python3 tests/extensions.py /path/to/upstream/pi /path/to/native/pi` with absolute paths. This diagnostic intentionally returns failure for unsupported extensions.
+The `--no-extensions` flag also disables built-in extensions. To retain just the built-in MCP client, use `pi --no-extensions -e builtin:mcp`. On Linux x64 this configuration passed initialization and tool discovery with a local stdio server.
+
+pi loads external extensions at runtime with jiti, which needs Node's module constructor and runtime JavaScript evaluation. In tests with pi 1.12.0 and tsn 0.7.0 on Linux x64, discovery and explicit `-e` both found the files but failed before invoking any callback. This also affected plain JS without imports beyond Node built-ins. To reproduce, run `python3 tests/extensions.py /path/to/upstream/pi /path/to/native/pi` with absolute paths. This diagnostic intentionally returns failure for unsupported extensions.
 
 ## How releases work
 
 [GitHub Actions](https://github.com/typenoon/pi-tsn/actions/workflows/release.yml) checks the stable npm `latest` version of [@earendil-works/pi-coding-agent](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) on main pushes, on manual runs and every six hours. It skips versions already published or older than a published version. Multiple upstream updates between checks can result in only the newest being published.
 
-Each runner verifies the pinned compiler in [scripts/tsn.json](scripts/tsn.json), installs the exact npm version with lifecycle scripts disabled and compiles its unbundled `dist/cli.js` entry with Forge. The package includes pi's resources, licenses, and a `BUILD.json` listing resolved npm versions and integrity values. No pi fork is needed. The publish job requires all three builds and their checks, then publishes the archives and SHA-256 manifest under the upstream version. A failed build leaves the previous release available.
+Each runner verifies the pinned compiler in [scripts/tsn.json](scripts/tsn.json), installs the exact npm version with lifecycle scripts disabled and compiles its unbundled `dist/cli.js` entry with Forge. On macOS, the compiler uses BSD xargs with an increased replacement buffer for long build paths. The macOS executable is ad hoc signed after stripping and is not notarized. The package includes pi's resources, licenses, and a `BUILD.json` listing resolved npm versions and integrity values. No pi fork is needed. The publish job requires all three builds and their checks, then publishes the archives and SHA-256 manifest under the upstream version. A failed build leaves the previous release available.
 
 To build locally, use Bash, Python 3.9+, Node.js 24 with npm, and a native C toolchain. Substitute your platform for `linux-x64`.
 

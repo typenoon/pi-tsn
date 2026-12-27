@@ -53,9 +53,25 @@ JSON
 export TSN_NO_TYPECHECK=1 CFLAGS=-ffp-contract=off RTPGO=0 V2_RTPGO=0
 unset TSN_OUT TSN_V2_SPLIT TSN_BACKEND
 native=$work/pi-tsn/libexec/pi
-"$tsn" build --no-cache -v --backend forge --cc-flag -ffp-contract=off tsconfig.tsn.json -o "$native"
+# Forge 0.7.0 passes pairs of source and output paths through xargs -I.
+# BSD xargs defaults to a 255-byte substitution buffer, too small for the
+# generated paths under a macOS temporary directory. Scope this to the build.
+build_path=$PATH
+if [[ $target == darwin-arm64 ]]; then
+    mkdir "$work/tools"
+    cat > "$work/tools/xargs" <<'SH'
+#!/bin/sh
+exec /usr/bin/xargs -S 65536 "$@"
+SH
+    chmod 755 "$work/tools/xargs"
+    build_path="$work/tools:$PATH"
+fi
+PATH="$build_path" "$tsn" build --no-cache -v --backend forge --cc-flag -ffp-contract=off tsconfig.tsn.json -o "$native"
 case $target in
-    darwin-*) strip -S "$native" ;;
+    darwin-*)
+        strip -S "$native"
+        codesign --force --sign - "$native"
+        codesign --verify "$native" ;;
     *) strip --strip-unneeded "$native" ;;
 esac
 install -m 755 "$scripts/launcher.sh" "$work/pi-tsn/bin/pi"
