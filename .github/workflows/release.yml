@@ -1,0 +1,111 @@
+name: Release pi
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pi
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      pi: ${{ steps.plan.outputs.pi }}
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -IB tests/release.py
+      - run: sh tests/install.sh
+      - name: Check npm latest against published releases
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB scripts/release.py plan
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux-x64
+          - runner: ubuntu-24.04-arm
+            platform: linux-arm64
+          - runner: macos-15
+            platform: darwin-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      PI: ${{ needs.plan.outputs.pi }}
+      TSN_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify the pinned tsn release
+        run: python3 -IB scripts/release.py compiler "$PLATFORM" "$RUNNER_TEMP/tsn"
+      - name: Compile the upstream npm entry and check against Node
+        run: TSN_BIN="$RUNNER_TEMP/tsn/bin/tsn" bash scripts/build.sh "$PI"
+      - name: Install the archive and run a local streaming conversation
+        run: sh tests/archive.sh "$PI" "dist/pi-tsn-$PI-$PLATFORM.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pi-${{ matrix.platform }}
+          path: dist/pi-tsn-${{ needs.plan.outputs.pi }}-${{ matrix.platform }}.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      PI: ${{ needs.plan.outputs.pi }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pi-*
+          merge-multiple: true
+          path: dist
+      - name: Require all platforms and generate SHA256SUMS
+        run: python3 -IB scripts/release.py checksums "$PI" dist
+      - name: Publish the tested archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          compiler=$(python3 -c 'import json; print(json.load(open("scripts/tsn.json"))["version"])')
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          [pi v$PI](https://github.com/earendil-works/pi/releases/tag/v$PI) compiled with [tsn v$compiler](https://github.com/typenoon/tsn/releases/tag/v$compiler). This is an independent distribution.
+
+          **External JavaScript and TypeScript extensions are unsupported.** Keep upstream pi for extension workflows. [Installation, compatibility and rollback](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md).
+
+          Each archive passed installation in a clean home and a streamed reply from a local model. SHA256SUMS covers all three archives.
+          EOF
+          gh release create "v$PI" --target "$GITHUB_SHA" --title "pi v$PI · tsn v$compiler" \
+            --notes-file "$RUNNER_TEMP/notes.md" dist/*.tar.gz dist/SHA256SUMS

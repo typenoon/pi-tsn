@@ -1,0 +1,8 @@
+{
+  "version": "0.7.0",
+  "assets": {
+    "linux-x64": ["linux-x86_64", "9290b9d64900277e91d523e16f0e7aaeb4adfca4fd9e815c11b7d315a37a5d41"],
+    "linux-arm64": ["linux-aarch64", "be88933e4d08d0cd8061b338db2d1a2826d08c61f359fd13ec6276358b3b9aa6"],
+    "darwin-arm64": ["darwin-aarch64", "9878a6992cd652e2bad933c1b3fcc9a0044a11bcf7093ac09489b53666971274"]
+  }
+}
