@@ -58,13 +58,13 @@ native=$work/pi-tsn/libexec/pi
 # generated paths under a macOS temporary directory. Scope this to the build.
 build_path=$PATH
 if [[ $target == darwin-arm64 ]]; then
-    mkdir "$work/tools"
-    cat > "$work/tools/xargs" <<'SH'
+    mkdir "$work/xargs-bin"
+    cat > "$work/xargs-bin/xargs" <<'SH'
 #!/bin/sh
 exec /usr/bin/xargs -S 65536 "$@"
 SH
-    chmod 755 "$work/tools/xargs"
-    build_path="$work/tools:$PATH"
+    chmod 755 "$work/xargs-bin/xargs"
+    build_path="$work/xargs-bin:$PATH"
 fi
 PATH="$build_path" "$tsn" build --no-cache -v --backend forge --cc-flag -ffp-contract=off tsconfig.tsn.json -o "$native"
 case $target in
