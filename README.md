@@ -6,8 +6,10 @@ Install the [pi coding agent](https://github.com/earendil-works/pi) as a native 
 
 ## Install or update
 
+[Installation guide on tsn.build](https://tsn.build/pi) · [Read the installer](https://tsn.build/pi.sh)
+
 ```sh
-curl -fsSL https://raw.githubusercontent.com/typenoon/pi-tsn/main/install.sh | sh
+curl -fsSL https://tsn.build/pi.sh | sh
 ```
 
 The installer chooses Linux x64, Linux arm64 (both require glibc 2.34 or newer for pi 1.12.0), or macOS Apple silicon. It needs a POSIX shell, curl, tar, gzip and either sha256sum or shasum. It checks the archive against the release's `SHA256SUMS`, then links `~/.local/bin/pi` to a versioned installation. No sudo or shell profile edits. If that directory is outside your PATH, use `~/.local/bin/pi --version` or add it to PATH.
@@ -15,7 +17,7 @@ The installer chooses Linux x64, Linux arm64 (both require glibc 2.34 or newer f
 An existing unrelated `pi` is never replaced. To try the native build alongside it, install as `pi-tsn` and start without extensions.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/typenoon/pi-tsn/main/install.sh | PI_TSN_NAME=pi-tsn sh
+curl -fsSL https://tsn.build/pi.sh | PI_TSN_NAME=pi-tsn sh
 ~/.local/bin/pi-tsn --no-extensions
 ```
 
@@ -26,7 +28,7 @@ Both commands use pi's normal configuration by default. To keep profiles separat
 Re-run the same install command to update. To inspect the script before running it, pin a release, or return to the previously active local version, use the following commands. Use the same `PI_TSN_NAME` and `PI_TSN_BIN_DIR` overrides each time if customized.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/typenoon/pi-tsn/main/install.sh -o install.sh
+curl -fsSL https://tsn.build/pi.sh -o install.sh
 less install.sh
 sh install.sh v1.12.0
 # After upgrading, switch back without a download.
@@ -63,5 +65,7 @@ python3 scripts/release.py compiler linux-x64 "$work/tsn"
 TSN_BIN="$work/tsn/bin/tsn" bash scripts/build.sh 1.12.0
 sh tests/archive.sh 1.12.0 dist/pi-tsn-1.12.0-linux-x64.tar.gz
 ```
+
+The website serves a reviewed copy of [install.sh](install.sh). New releases need no website change. When changing the installer, run `PI_TSN_DIR=/path/to/pi-tsn bash tools/sync-site.sh` in the [tsn checkout](https://github.com/typenoon/tsn) and include the updated script and any license changes in the site review.
 
 The packaging scripts are MIT licensed. The upstream project and its dependencies retain their respective licenses.
