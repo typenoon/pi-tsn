@@ -22,7 +22,8 @@ export TSN_HOME
 export TSN_LIB=$TSN_HOME/lib TSN_NO_TELEMETRY=1
 compiler=$("$tsn" --version)
 echo "Building pi $version for $target with $compiler"
-work=$(mktemp -d "${TMPDIR:-/tmp}/pi-tsn.XXXXXXXX")
+base=${TMPDIR:-/tmp}
+work=$(mktemp -d "${base%/}/pi-tsn.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 work=$(cd "$work" && pwd -P)
 export TSN_CACHE_DIR=$work/cache TSN_V2_CACHE=$work/units TSN_FORGE_RTCACHE=$work/runtime

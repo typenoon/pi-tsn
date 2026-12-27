@@ -3,7 +3,8 @@
 set -eu
 version=${1:?expected a pi version}
 archive=${2:?expected the path to one archive}
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/pi-tsn-archive.XXXXXXXX")
+base=${TMPDIR:-/tmp}
+tmp=$(mktemp -d "${base%/}/pi-tsn-archive.XXXXXXXX")
 trap 'rm -rf "$tmp"' 0
 trap 'exit 1' HUP INT TERM
 tmp=$(cd "$tmp" && pwd -P)
@@ -17,12 +18,11 @@ cp "$archive" "$MOCK_RELEASE_DIR/"
 (
     cd "$MOCK_RELEASE_DIR"
     if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum ./*.tar.gz
+        sha256sum "${archive##*/}"
     else
-        shasum -a 256 ./*.tar.gz
+        shasum -a 256 "${archive##*/}"
     fi
-) > "$tmp/checksum"
-sed 's|  \./|  |' "$tmp/checksum" > "$MOCK_RELEASE_DIR/SHA256SUMS"
+) > "$MOCK_RELEASE_DIR/SHA256SUMS"
 export PATH="$tmp/tools:$HOME/.local/bin:/usr/bin:/bin"
 sh < install.sh
 sh < install.sh
@@ -30,3 +30,4 @@ sh < install.sh
 pi --help > "$tmp/help"
 grep -q -- '--model' "$tmp/help"
 python3 -IB tests/smoke.py "$HOME/.local/bin/pi"
+python3 -IB tests/tools.py "$HOME/.local/bin/pi"

@@ -65,7 +65,7 @@ jobs:
         run: python3 -IB scripts/release.py compiler "$PLATFORM" "$RUNNER_TEMP/tsn"
       - name: Compile the upstream npm entry and check against Node
         run: TSN_BIN="$RUNNER_TEMP/tsn/bin/tsn" bash scripts/build.sh "$PI"
-      - name: Install the archive and run a local streaming conversation
+      - name: Install the archive and test streaming replies and file tools
         run: sh tests/archive.sh "$PI" "dist/pi-tsn-$PI-$PLATFORM.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

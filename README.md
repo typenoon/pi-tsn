@@ -10,7 +10,7 @@ Install the [pi coding agent](https://github.com/earendil-works/pi) as a native 
 curl -fsSL https://raw.githubusercontent.com/typenoon/pi-tsn/main/install.sh | sh
 ```
 
-The installer chooses Linux x64, Linux arm64 (both glibc), or macOS Apple silicon. It needs a POSIX shell, curl, tar, gzip and either sha256sum or shasum. It checks the archive against the release's `SHA256SUMS`, then links `~/.local/bin/pi` to a versioned installation. No sudo or shell profile edits. If that directory is outside your PATH, use `~/.local/bin/pi --version` or add it to PATH.
+The installer chooses Linux x64, Linux arm64 (both require glibc 2.34 or newer for pi 1.12.0), or macOS Apple silicon. It needs a POSIX shell, curl, tar, gzip and either sha256sum or shasum. It checks the archive against the release's `SHA256SUMS`, then links `~/.local/bin/pi` to a versioned installation. No sudo or shell profile edits. If that directory is outside your PATH, use `~/.local/bin/pi --version` or add it to PATH.
 
 An existing unrelated `pi` is never replaced. To try the native build alongside it, install as `pi-tsn` and start without extensions.
 
@@ -37,7 +37,9 @@ The default version is the [latest published build](https://github.com/typenoon/
 
 ## Compatibility
 
-Every published archive must match upstream version, help and HTML session export, discover a configured local model, install into a fresh home and complete a streaming conversation against a local test server. These checks do not cover every provider, interactive terminal, image tool or optional package.
+Every published archive must match upstream version, help and HTML session export, discover a configured local model, install into a fresh home and complete a streaming conversation against a local test server.
+
+For a local check of the built-in read and write tools, use `python3 tests/tools.py /absolute/path/to/pi`. It runs a loopback model and tests UTF-8 files in temporary directories. These checks do not cover every provider, interactive terminal, image tool or optional package.
 
 pi loads extensions at runtime with jiti, which needs Node's module constructor and runtime JavaScript evaluation. In tests with pi 1.12.0 and tsn 0.7.0 on Linux x64, discovery and explicit `-e` both found the files but failed before invoking any callback. This also affected plain JS without imports beyond Node built-ins. To reproduce, run `python3 tests/extensions.py /path/to/upstream/pi /path/to/native/pi` with absolute paths. This diagnostic intentionally returns failure for unsupported extensions.
 
@@ -47,7 +49,7 @@ pi loads extensions at runtime with jiti, which needs Node's module constructor 
 
 Each runner verifies the pinned compiler in [scripts/tsn.json](scripts/tsn.json), installs the exact npm version with lifecycle scripts disabled and compiles its unbundled `dist/cli.js` entry with Forge. The package includes pi's resources, licenses, and a `BUILD.json` listing resolved npm versions and integrity values. No pi fork is needed. The publish job requires all three builds and their checks, then publishes the archives and SHA-256 manifest under the upstream version. A failed build leaves the previous release available.
 
-To reproduce a build, use Bash, Python 3.9+, Node.js 24 with npm, and a native C toolchain. Substitute your platform for `linux-x64`.
+To build locally, use Bash, Python 3.9+, Node.js 24 with npm, and a native C toolchain. Substitute your platform for `linux-x64`.
 
 ```sh
 python3 tests/release.py

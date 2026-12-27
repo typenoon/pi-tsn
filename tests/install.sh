@@ -5,7 +5,8 @@ tests=$(CDPATH='' cd "$(dirname "$0")" && pwd)
 installer=${1-"$tests/../install.sh"}
 launcher=${2-"$tests/../scripts/launcher.sh"}
 shell=${TEST_SH-/bin/sh}
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/pi-tsn-test.XXXXXXXX")
+base=${TMPDIR:-/tmp}
+tmp=$(mktemp -d "${base%/}/pi-tsn-test.XXXXXXXX")
 trap 'rm -rf "$tmp"' 0
 trap 'exit 1' HUP INT TERM
 unset PI_TSN_REPO PI_TSN_BIN_DIR PI_TSN_NAME PI_TSN_VERSION PI_PACKAGE_DIR MOCK_OS MOCK_ARCH
